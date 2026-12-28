@@ -1,0 +1,31 @@
+\begin{tikzpicture}[x=1cm,y=-1cm,
+ tbl/.style={draw=rule,fill=soft,rounded corners=2pt,minimum width=4.1cm,minimum height=1.5cm,align=center,inner sep=4pt},
+ rel/.style={draw=teal,line width=.85pt,-{Stealth[length=2.3mm]},rounded corners=3pt},
+ card/.style={font=\scriptsize\bfseries,fill=white,text=teal,inner sep=2pt}]
+\newcommand{\entity}[5]{\node[tbl] (#1) at (#2,#3) {\bfseries #4\\[-1pt]{\scriptsize\color{muted}PK \enspace #5}};}
+\entity{u}{7.5}{0.9}{users}{user\_id}
+\entity{s}{2.3}{3.7}{students}{student\_id}
+\entity{t}{12.7}{3.7}{teachers}{teacher\_id}
+\entity{d}{7.5}{5.6}{departments}{department\_id}
+\entity{e}{2.3}{8.7}{enrollments}{enrollment\_id}
+\entity{c}{7.5}{8.7}{courses}{course\_id}
+\entity{h}{12.7}{8.7}{schedules}{schedule\_id}
+\entity{g}{2.3}{12.5}{grades}{grade\_id}
+\entity{p}{7.5}{12.5}{practical\_works}{pw\_id}
+\entity{r}{12.7}{12.5}{rooms}{room\_id}
+\draw[rel] (s.north) |- node[card,pos=.26]{0..1} (u.west);
+\draw[rel] (t.north) |- node[card,pos=.26]{0..1} (u.east);
+\draw[rel] (s.east) -- (4.9,3.7) -- node[card]{0..*} (4.9,5.6) -- (d.west);
+\draw[rel] (t.west) -- (10.1,3.7) -- node[card]{0..*} (10.1,5.6) -- (d.east);
+\draw[rel] (e.north) -- node[card]{0..*} (s.south);
+\draw[rel] (g.north) -- node[card]{0..*} (e.south);
+\draw[rel] (e.east) -- node[card]{0..*} (c.west);
+\draw[rel] (g.east) -- node[card]{0..*} (p.west);
+\draw[rel] (p.north) -- node[card]{0..*} (c.south);
+\draw[rel] (c.north) -- node[card]{0..*} (d.south);
+\draw[rel] ([xshift=13mm]c.north) -- (8.8,7.15) -- node[card]{0..*} (11.4,7.15) -- ([xshift=-13mm]t.south);
+\draw[rel] (h.west) -- node[card]{0..*} (c.east);
+\draw[rel] (h.north) -- node[card]{0..*} (t.south);
+\draw[rel] (h.south) -- node[card]{0..*} (r.north);
+\draw[rel] (p.south) -- (7.5,14.2) -- node[card]{0..* \quad supervisor} (15.4,14.2) |- (t.east);
+\end{tikzpicture}
