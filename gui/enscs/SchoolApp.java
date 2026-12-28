@@ -69,7 +69,7 @@ public final class SchoolApp {
         if(error instanceof SQLException ex) return switch(Objects.toString(ex.getSQLState(),"")) {
             case "28P01","28000"->"Check your username and password.";
             case "23505"->"That record already exists. Check its unique fields.";
-            case "23503"->"This record is linked to other records. Check the references before changing it.";
+            case "23503","23001"->"This record is linked to other records. Check the references before changing it.";
             case "23514"->"Check the allowed values and ensure the practical belongs to the enrolled course.";
             case "22001","22003"->"A field is too long or outside its allowed range.";
             case "02000"->"The record no longer exists. Refresh the table.";

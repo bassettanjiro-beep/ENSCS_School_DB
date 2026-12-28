@@ -55,7 +55,8 @@ BEGIN
   BEGIN
     DELETE FROM rooms WHERE room_id=1;
     RAISE EXCEPTION 'Deleted assigned room';
-  EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+  -- PostgreSQL 18 introduced a distinct SQLSTATE for ON DELETE RESTRICT.
+  EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL; END;
   INSERT INTO rooms(building,room_no,capacity) VALUES('Z','Test',30) RETURNING room_id INTO k;
   UPDATE rooms SET capacity=35 WHERE room_id=k;
   DELETE FROM rooms WHERE room_id=k AND capacity=35;

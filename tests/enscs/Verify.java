@@ -4,6 +4,7 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.*;
+import java.sql.SQLException;
 import java.util.*;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -87,6 +88,9 @@ public final class Verify {
         return m;
     }
     static void check(Path dir) throws Exception {
+        for(String state:List.of("23503","23001"))
+            require(SchoolApp.message(new SQLException("Blocked deletion",state)).contains("linked to other records"),
+                "linked record message for SQLSTATE "+state);
         var workspace=new Workspace("admin_sys","ADMIN",Catalog.reports(),()->{});
         var desk=workspace.records;
         workspace.start();
