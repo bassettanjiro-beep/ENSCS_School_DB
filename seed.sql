@@ -1,29 +1,24 @@
--- ============================================================
--- ENSCS Database Project — Topic 2.1: School Management System
--- Seed Data (Test Accounts, 10 Tables, Realistic Grades)
--- ============================================================
-
--- 1. USERS (1 Admin, 5 Teachers, 10 Students)
--- Passwords: admin123 | teacher123 | student123 (SHA-256 hashed)
+BEGIN;
+-- Demonstration accounts only. Other profiles get random inaccessible passwords.
 INSERT INTO users (username, email, password_hash, role) VALUES
-    ('admin_sys',  'admin@enscs.dz',      encode(sha256('admin123'::bytea),   'hex'), 'ADMIN'),
+    ('admin_sys',  'admin@enscs.dz',      crypt('admin123',gen_salt('bf',10)), 'ADMIN'),
     -- Teachers (user_id 2..6)
-    ('t_belayadi', 'd.belayadi@enscs.dz', encode(sha256('teacher123'::bytea), 'hex'), 'TEACHER'),
-    ('t_khelifi',  'k.khelifi@enscs.dz',  encode(sha256('teacher123'::bytea), 'hex'), 'TEACHER'),
-    ('t_mansouri', 'm.mansouri@enscs.dz', encode(sha256('teacher123'::bytea), 'hex'), 'TEACHER'),
-    ('t_zerrouki', 'n.zerrouki@enscs.dz', encode(sha256('teacher123'::bytea), 'hex'), 'TEACHER'),
-    ('t_haddad',   'r.haddad@enscs.dz',   encode(sha256('teacher123'::bytea), 'hex'), 'TEACHER'),
+    ('t_belayadi', 'd.belayadi@enscs.dz', crypt('teacher123',gen_salt('bf',10)), 'TEACHER'),
+    ('t_khelifi',  'k.khelifi@enscs.dz',  crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'TEACHER'),
+    ('t_mansouri', 'm.mansouri@enscs.dz', crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'TEACHER'),
+    ('t_zerrouki', 'n.zerrouki@enscs.dz', crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'TEACHER'),
+    ('t_haddad',   'r.haddad@enscs.dz',   crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'TEACHER'),
     -- Students (user_id 7..16)
-    ('s_ahmed',    'a.benali@enscs.dz',   encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_amira',    'a.cherif@enscs.dz',   encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_yacine',   'y.bouzid@enscs.dz',   encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_lina',     'l.meziane@enscs.dz',  encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_karim',    'k.saadi@enscs.dz',    encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_sarah',    's.toumi@enscs.dz',    encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_mehdi',    'm.rahmani@enscs.dz',  encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_ines',     'i.boudiaf@enscs.dz',  encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_walid',    'w.ferhat@enscs.dz',   encode(sha256('student123'::bytea), 'hex'), 'STUDENT'),
-    ('s_nadia',    'n.kaci@enscs.dz',     encode(sha256('student123'::bytea), 'hex'), 'STUDENT');
+    ('s_ahmed',    'a.benali@enscs.dz',   crypt('student123',gen_salt('bf',10)), 'STUDENT'),
+    ('s_amira',    'a.cherif@enscs.dz',   crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_yacine',   'y.bouzid@enscs.dz',   crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_lina',     'l.meziane@enscs.dz',  crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_karim',    'k.saadi@enscs.dz',    crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_sarah',    's.toumi@enscs.dz',    crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_mehdi',    'm.rahmani@enscs.dz',  crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_ines',     'i.boudiaf@enscs.dz',  crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_walid',    'w.ferhat@enscs.dz',   crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT'),
+    ('s_nadia',    'n.kaci@enscs.dz',     crypt(gen_random_uuid()::text,gen_salt('bf',10)), 'STUDENT');
 
 -- 2. DEPARTMENTS (department_id 1..5)
 INSERT INTO departments (dept_name) VALUES
@@ -115,9 +110,9 @@ INSERT INTO enrollments (student_id, course_id, academic_year, enrolled_at) VALU
     -- Student 8 (Ines): NET, CRY
     (8, 2, '2026-2027', '2026-09-18'),
     (8, 3, '2026-2027', '2026-09-18'),
-    -- Student 9 (Walid): DB, NET
+    -- Student 9 (Walid): DB
     (9, 1, '2026-2027', '2026-09-19'),
-    -- Student 10 (Nadia): DB, CRY
+    -- Student 10 (Nadia): CRY
     (10, 3, '2026-2027', '2026-09-19');
 
 -- 9. GRADES (TP weight 0.40 + EXAM weight 0.60, all within 0..20)
@@ -189,4 +184,184 @@ INSERT INTO schedules (course_id, teacher_id, room_id, day_of_week, start_time, 
     (4, 3, 5, 'Wednesday', '13:30', '15:00', 'TP'),
     (5, 4, 2, 'Thursday',  '08:30', '10:00', 'LECTURE'),
     (6, 1, 4, 'Thursday',  '10:15', '11:45', 'TP');
-    
+
+
+INSERT INTO departments (dept_name) VALUES
+    ('Information Systems'),
+    ('Telecommunications'),
+    ('Electronics'),
+    ('Statistics'),
+    ('Languages'),
+    ('Computer Engineering'),
+    ('Digital Forensics'),
+    ('Management'),
+    ('Physics'),
+    ('Networks and Systems'),
+    ('Operations Research'),
+    ('Humanities'),
+    ('Automation'),
+    ('Software Quality'),
+    ('Data Engineering');
+
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_sofia_benali','t_sofia_benali@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_mourad_kaci','t_mourad_kaci@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_aya_salim','t_aya_salim@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_malek_aitmokhtar','t_malek_aitmokhtar@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_amina_farah','t_amina_farah@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_adel_belhadj','t_adel_belhadj@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_siham_boukari','t_siham_boukari@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_ilyes_belaid','t_ilyes_belaid@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_dahlia_hamdi','t_dahlia_hamdi@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_karim_guerfi','t_karim_guerfi@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_yasmin_dib','t_yasmin_dib@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_akram_tabet','t_akram_tabet@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_lamia_talbi','t_lamia_talbi@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_nadir_chami','t_nadir_chami@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('t_meriem_khalfi','t_meriem_khalfi@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'TEACHER');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_lyna_rahmani','s_lyna_rahmani@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_ayoub_djamel','s_ayoub_djamel@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_nour_ameur','s_nour_ameur@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_imane_lounis','s_imane_lounis@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_ziad_salem','s_ziad_salem@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_aymen_brahimi','s_aymen_brahimi@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_kenza_yahia','s_kenza_yahia@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_anis_benali','s_anis_benali@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_hiba_sahli','s_hiba_sahli@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO users(username,email,password_hash,role) VALUES ('s_fares_mansour','s_fares_mansour@enscs.dz',crypt(gen_random_uuid()::text,gen_salt('bf',10)),'STUDENT');
+INSERT INTO teachers (user_id,department_id,first_name,last_name,rank) VALUES
+    (17, 6, 'Sofia', 'Benali', 'MCA'),
+    (18, 7, 'Mourad', 'Kaci', 'MCB'),
+    (19, 8, 'Aya', 'Salim', 'PROF'),
+    (20, 9, 'Malek', 'Ait-Mokhtar', 'MCA'),
+    (21, 10, 'Amina', 'Farah', 'MCB'),
+    (22, 11, 'Adel', 'Belhadj', 'PROF'),
+    (23, 12, 'Siham', 'Boukari', 'MCA'),
+    (24, 13, 'Ilyes', 'Belaid', 'MCB'),
+    (25, 14, 'Dahlia', 'Hamdi', 'PROF'),
+    (26, 15, 'Karim', 'Guerfi', 'MCA'),
+    (27, 16, 'Yasmin', 'Dib', 'MCB'),
+    (28, 17, 'Akram', 'Tabet', 'PROF'),
+    (29, 18, 'Lamia', 'Talbi', 'MCA'),
+    (30, 19, 'Nadir', 'Chami', 'MCB'),
+    (31, 20, 'Meriem', 'Khalfi', 'PROF');
+
+INSERT INTO students (user_id,department_id,registration_num,first_name,last_name,dob,academic_level,city) VALUES
+    (32, 1, '2026CS011', 'Lyna', 'Rahmani', '2006-01-15', '2CP', 'Blida'),
+    (33, 2, '2026CS012', 'Ayoub', 'Djamel', '2006-02-15', '2CP', 'Oran'),
+    (34, 3, '2026CS013', 'Nour', 'Ameur', '2006-03-15', '2CP', 'Algiers'),
+    (35, 4, '2026CS014', 'Imane', 'Lounis', '2006-04-15', '2CP', 'Bejaia'),
+    (36, 5, '2026CS015', 'Ziad', 'Salem', '2006-05-15', '2CP', 'Setif'),
+    (37, 1, '2026CS016', 'Aymen', 'Brahimi', '2006-06-15', '2CP', 'Blida'),
+    (38, 2, '2026CS017', 'Kenza', 'Yahia', '2006-07-15', '2CP', 'Oran'),
+    (39, 3, '2026CS018', 'Anis', 'Benali', '2006-08-15', '2CP', 'Algiers'),
+    (40, 4, '2026CS019', 'Hiba', 'Sahli', '2006-09-15', '2CP', 'Bejaia'),
+    (41, 5, '2026CS020', 'Fares', 'Mansour', '2006-10-15', '2CP', 'Setif');
+
+INSERT INTO rooms (building,room_no,capacity) VALUES
+    ('A', 'TD-301', 25),
+    ('B', 'TD-302', 30),
+    ('C', 'TD-303', 35),
+    ('D', 'TD-304', 40),
+    ('A', 'TD-305', 25),
+    ('B', 'TD-306', 30),
+    ('C', 'TD-307', 35),
+    ('D', 'TD-308', 40),
+    ('A', 'TD-309', 25),
+    ('B', 'TD-310', 30),
+    ('C', 'TD-311', 35),
+    ('D', 'TD-312', 40),
+    ('A', 'TD-313', 25),
+    ('B', 'TD-314', 30);
+
+INSERT INTO courses (department_id,teacher_id,course_code,title,semester,coefficient) VALUES
+    (6, 6, 'IS206', 'Information Systems', 'S1', 2),
+    (7, 7, 'SP207', 'Signal Processing', 'S2', 3),
+    (8, 8, 'DE208', 'Digital Electronics', 'S1', 4),
+    (9, 9, 'P209', 'Probability', 'S2', 2),
+    (10, 10, 'AE210', 'Academic English', 'S1', 3),
+    (11, 11, 'CA211', 'Computer Architecture', 'S2', 4),
+    (12, 12, 'DE212', 'Digital Evidence', 'S1', 2),
+    (13, 13, 'PM213', 'Project Management', 'S2', 3),
+    (14, 14, 'AP214', 'Applied Physics', 'S1', 4),
+    (15, 15, 'ND215', 'Network Design', 'S2', 2),
+    (16, 16, 'O216', 'Optimization', 'S1', 3),
+    (17, 17, 'TE217', 'Technology Ethics', 'S2', 4),
+    (18, 18, 'CS218', 'Control Systems', 'S1', 2),
+    (19, 19, 'ST219', 'Software Testing', 'S2', 3),
+    (20, 20, 'DP220', 'Data Pipelines', 'S1', 4);
+
+INSERT INTO practical_works (course_id,teacher_id,title,due_date) VALUES
+    (7, 6, 'Model a registrar', '2026-11-15'),
+    (8, 7, 'Sample a signal', '2027-03-15'),
+    (9, 8, 'Design a counter', '2026-11-15'),
+    (10, 9, 'Simulate a distribution', '2027-03-15'),
+    (11, 10, 'Write an abstract', '2026-11-15'),
+    (12, 11, 'Simulate a cache', '2027-03-15'),
+    (13, 12, 'Document a case', '2026-11-15'),
+    (14, 13, 'Plan a sprint', '2027-03-15'),
+    (15, 14, 'Measure resistance', '2026-11-15'),
+    (16, 15, 'Draw a campus network', '2027-03-15'),
+    (17, 16, 'Schedule resources', '2026-11-15'),
+    (18, 17, 'Discuss privacy', '2027-03-15'),
+    (19, 18, 'Model feedback', '2026-11-15'),
+    (20, 19, 'Test a parser', '2027-03-15'),
+    (21, 20, 'Clean a dataset', '2026-11-15');
+
+INSERT INTO schedules (course_id,teacher_id,room_id,day_of_week,start_time,end_time,session_type) VALUES
+    (7, 6, 7, 'Sunday', '08:00', '09:30', 'TD'),
+    (8, 7, 8, 'Monday', '08:00', '09:30', 'TD'),
+    (9, 8, 9, 'Tuesday', '08:00', '09:30', 'TD'),
+    (10, 9, 10, 'Wednesday', '08:00', '09:30', 'TD'),
+    (11, 10, 11, 'Thursday', '08:00', '09:30', 'TD'),
+    (12, 11, 12, 'Sunday', '10:00', '11:30', 'TD'),
+    (13, 12, 13, 'Monday', '10:00', '11:30', 'TD'),
+    (14, 13, 14, 'Tuesday', '10:00', '11:30', 'TD'),
+    (15, 14, 15, 'Wednesday', '10:00', '11:30', 'TD'),
+    (16, 15, 16, 'Thursday', '10:00', '11:30', 'TD'),
+    (17, 16, 17, 'Sunday', '12:00', '13:30', 'TD'),
+    (18, 17, 18, 'Monday', '12:00', '13:30', 'TD'),
+    (19, 18, 19, 'Tuesday', '12:00', '13:30', 'TD'),
+    (20, 19, 20, 'Wednesday', '12:00', '13:30', 'TD'),
+    (21, 20, 7, 'Thursday', '12:00', '13:30', 'TD');
+
+INSERT INTO enrollments (student_id,course_id,academic_year,enrolled_at) VALUES
+    (11, 7, '2026-2027', '2026-09-20'),
+    (12, 8, '2026-2027', '2026-09-20'),
+    (13, 9, '2026-2027', '2026-09-20'),
+    (14, 10, '2026-2027', '2026-09-20'),
+    (15, 11, '2026-2027', '2026-09-20'),
+    (16, 12, '2026-2027', '2026-09-20'),
+    (17, 13, '2026-2027', '2026-09-20'),
+    (18, 14, '2026-2027', '2026-09-20'),
+    (19, 15, '2026-2027', '2026-09-20'),
+    (20, 16, '2026-2027', '2026-09-20'),
+    (11, 17, '2026-2027', '2026-09-20'),
+    (12, 18, '2026-2027', '2026-09-20'),
+    (13, 19, '2026-2027', '2026-09-20'),
+    (14, 20, '2026-2027', '2026-09-20'),
+    (15, 21, '2026-2027', '2026-09-20'),
+    (11, 1, '2026-2027', '2026-09-20'),
+    (12, 1, '2026-2027', '2026-09-20'),
+    (13, 1, '2026-2027', '2026-09-20'),
+    (14, 1, '2026-2027', '2026-09-20'),
+    (15, 1, '2026-2027', '2026-09-20'),
+    (16, 1, '2026-2027', '2026-09-20'),
+    (17, 1, '2026-2027', '2026-09-20'),
+    (18, 1, '2026-2027', '2026-09-20'),
+    (19, 1, '2026-2027', '2026-09-20'),
+    (20, 1, '2026-2027', '2026-09-20'),
+    (1, 1, '2025-2026', '2025-09-20');
+
+INSERT INTO grades (enrollment_id,assessment_type,grade,weight,graded_at) VALUES
+    (40, 'EXAM', 7, 0.6, '2026-12-20'),
+    (41, 'EXAM', 10, 0.6, '2026-12-20'),
+    (42, 'EXAM', 13, 0.6, '2026-12-20'),
+    (43, 'EXAM', 16, 0.6, '2026-12-20'),
+    (44, 'EXAM', 19, 0.6, '2026-12-20'),
+    (45, 'EXAM', 9, 0.6, '2026-12-20'),
+    (46, 'EXAM', 12, 0.6, '2026-12-20'),
+    (47, 'EXAM', 15, 0.6, '2026-12-20'),
+    (48, 'EXAM', 18, 0.6, '2026-12-20'),
+    (49, 'EXAM', 8, 0.6, '2026-12-20'),
+    (50, 'EXAM', 9, 1, '2025-12-16');
+COMMIT;

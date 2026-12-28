@@ -1,0 +1,170 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,top=23mm,bottom=23mm,headheight=16pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[default]{sourcesanspro}
+\usepackage{microtype,graphicx,booktabs,tabularx,fancyhdr,amsmath,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{142F37}
+\definecolor{teal}{HTML}{0F766E}
+\definecolor{soft}{HTML}{EAF4F2}
+\definecolor{muted}{HTML}{48606C}
+\definecolor{rule}{HTML}{ACCEC9}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\bfseries\color{teal} ENSCS \quad / \quad INTRODUCTION TO DATABASES}
+\fancyhead[R]{\small\color{muted} Foundation Training \quad 2026--2027}
+\fancyfoot[L]{\small\color{muted} School management system \quad / \quad Topic 2.1}
+\fancyfoot[R]{\color{teal}\bfseries\thepage\enspace /\enspace 8}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.28}
+\newcommand{\titleline}[2]{{\color{teal}\small\bfseries #1}\par\vspace{1mm}{\fontsize{25}{28}\selectfont\bfseries #2\par}\vspace{1mm}}
+\newcommand{\sub}[1]{\par\vspace{3mm}{\color{teal}\large\bfseries #1}\par\nopagebreak}
+\newcommand{\tagline}[1]{\par\vspace{2mm}{\small\color{muted}#1\par}}
+\newcommand{\shot}[2]{\par\vspace{2mm}\includegraphics[width=\linewidth]{#1.png}\tagline{#2}}
+\newcommand{\rel}[2]{\sub{#1}{\small #2\par}}
+\newcommand{\key}[1]{{\bfseries\color{teal}#1}}
+\newcommand{\note}[1]{\par\vspace{2mm}\begingroup\setlength{\fboxsep}{10pt}\colorbox{soft}{\parbox{\dimexpr\linewidth-20pt}{#1}}\par\endgroup}
+\newcommand{\team}{National School of Cyber Security \enspace / \enspace Algeria}
+\begin{document}\color{ink}\raggedright
+\titleline{01 \quad PROJECT OVERVIEW}{School management system}
+{\large\color{muted}\team\par}
+\vspace{4mm}
+A student may repeat a course in a different year, attend a practical supervised by another teacher, or have only some marks recorded. The system must keep these cases distinct when it calculates results. PostgreSQL stores the records and enforces their relationships. A Java Swing client lets staff search the directory, manage coursework and review results.
+\sub{Who uses the application?}
+\begin{tabularx}{\linewidth}{@{}p{30mm}X@{}}
+\toprule
+\textbf{Account} & \textbf{Main task}\\\midrule
+Administrator & Manage courses, enrollments, assignments, rooms and grades. Review the directory, timetable and eight analytical reports.\\
+Teacher & Check student averages for courses assigned to the signed-in teacher.\\
+Student & Review personal course results and semester averages across academic years.\\\bottomrule
+\end{tabularx}
+\vspace{3mm}
+
+\begin{minipage}[c]{.51\linewidth}
+\includegraphics[width=\linewidth,trim=100 116 100 116,clip]{login.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{.45\linewidth}
+\sub{From login to results}
+A personal PostgreSQL login identifies the session. The database checks the application password hash and returns the matching role. The client then loads the pages for that role.
+
+Administrators see the overview first. Teachers and students go directly to their permitted results.
+\end{minipage}
+\vspace{3mm}
+
+\begin{minipage}[c]{.45\linewidth}
+\sub{Administrator overview}
+The dashboard shows counts, recent grades and weekly sessions. Its pass rate measures the share of weighted course results at or above 10 out of 20 across all years. The bar chart compares the six courses with the most results.
+\end{minipage}\hfill
+\begin{minipage}[c]{.51\linewidth}
+\includegraphics[width=\linewidth]{overview.png}
+\end{minipage}
+
+\note{\textbf{Scope.} This project models academic records and results. The timetable records weekly slots. Changes to historical coefficients and formal grade publication are outside this version.}
+\newpage
+\titleline{02 \quad CONCEPTUAL MODEL}{Entities and relationships}
+Each arrow runs from a dependent table to the parent it references. The label gives the number of children per parent. A grade may omit the practical reference for a non-TP assessment.
+\begin{center}
+\input{erd.tex}
+\end{center}
+\sub{How to read the diagram}
+Each enrollment connects one student to one course for one academic year. It can have multiple grades. A TP grade also points to the specific practical. A teacher can lead a course, supervise a practical or teach a scheduled session. These assignments are independent.
+\note{A student or teacher profile uses exactly one account. The unique account reference in each profile table limits each link to one profile of that type. Administrative accounts need no profile.}
+\newpage
+\titleline{03 \quad RELATIONAL SCHEMA}{Accounts, people and teaching}
+\textbf{Dictionary conventions.} Each relation has an integer identity primary key in bold. An arrow names the referenced table. A question mark marks a nullable attribute. Text lengths and accepted values are enforced in \texttt{schema.sql}. All foreign keys use ON UPDATE CASCADE and ON DELETE RESTRICT.
+\rel{users \hfill 41 rows}{
+\key{user\_id}, username, email, password\_hash, role, created\_at}
+Username (50 characters) and email (100) are individually unique. Role is ADMIN, TEACHER or STUDENT. The password field stores a 60-character bcrypt string. Creation time is a timestamp with time zone.
+\rel{departments \hfill 20 rows}{
+\key{department\_id}, dept\_name}
+A unique, nonblank name of up to 100 characters identifies each department in lists. A rename leaves teacher, course and student references intact.
+\rel{students \hfill 20 rows}{
+\key{student\_id}, user\_id $\rightarrow$ users, department\_id $\rightarrow$ departments, registration\_num, first\_name, last\_name, dob, academic\_level, phone?, city?}
+Registration number (30) and user ID are separate candidate keys. Date of birth uses a date. Level is 1CP, 2CP, 1CS, 2CS or 3CS. Names and city allow 50 characters each. Phone is text (20) to preserve leading zeros.
+\rel{teachers \hfill 20 rows}{
+\key{teacher\_id}, user\_id $\rightarrow$ users, department\_id $\rightarrow$ departments, first\_name, last\_name, rank, phone?}
+User ID is unique. Names and phone use the student field sizes. Academic rank is Substitute, MCB, MCA or PROF. The department represents the teacher's home unit.
+\rel{courses \hfill 21 rows}{
+\key{course\_id}, department\_id $\rightarrow$ departments, teacher\_id $\rightarrow$ teachers, course\_code, title, description?, semester, coefficient}
+The unique code (20) and title (100) identify the module for display. The owning department can differ from the instructor's home unit. Semester is S1 or S2. A positive decimal coefficient with two fractional digits controls GPA weighting.
+\newpage
+\titleline{04 \quad RELATIONAL SCHEMA}{Enrollments, marks and facilities}
+\rel{enrollments \hfill 50 rows}{
+\key{enrollment\_id}, student\_id $\rightarrow$ students, course\_id $\rightarrow$ courses, academic\_year, enrolled\_at}
+The student, course and year form a unique combination. The two four-digit years must be consecutive. Enrollment date defaults to the current date.
+\rel{practical\_works \hfill 23 rows}{
+\key{pw\_id}, course\_id $\rightarrow$ courses, teacher\_id $\rightarrow$ teachers, title, description?, due\_date}
+The title (120) is unique within a course. Each practical has a supervisor and a due date. Description is optional free text.
+\rel{grades \hfill 56 rows}{
+\key{grade\_id}, enrollment\_id $\rightarrow$ enrollments, pw\_id? $\rightarrow$ practical\_works, assessment\_type, grade, weight, graded\_at}
+Exam, midterm, TP, TD and quiz are the allowed assessment types. A TP requires a practical. A unique enrollment and practical pair prevents duplicate marks for the same TP. Grades and weights are exact decimals, with up to two fractional digits. The grading date defaults to today.
+\rel{rooms \hfill 20 rows}{
+\key{room\_id}, building, room\_no, capacity}
+Building (10) and room number (15) form a unique pair. Capacity is an integer greater than one.
+\rel{schedules \hfill 25 rows}{
+\key{schedule\_id}, course\_id $\rightarrow$ courses, teacher\_id $\rightarrow$ teachers, room\_id $\rightarrow$ rooms, day\_of\_week, start\_time, end\_time, session\_type}
+A session is a lecture, TD or TP on Saturday through Thursday. End time must follow start time. A teacher or room cannot have two sessions starting at the same time on the same day. Partially overlapping intervals with different starts remain possible.
+\sub{Why the design is in third normal form}
+Each field contains one value. The enrollment date depends on the entire student--course--year combination. Department names depend on department IDs and appear only in departments. A grade references its enrollment, so it needs no duplicate student or course field. The views calculate averages whenever they are read.
+\newpage
+\titleline{05 \quad DATABASE CHALLENGE}{From assessments to semester GPA}
+PostgreSQL enforces \texttt{CHECK (grade BETWEEN 0 AND 20)} alongside a two-decimal precision test. A weight must be positive and at most one. A trigger rejects a TP from a different course, and two parent triggers prevent moving a graded practical or enrollment across courses.
+\sub{1. Calculate each course average}
+The view \texttt{v\_student\_course\_averages} joins enrollments to grades, students and courses. It groups by student, course and academic year, then rounds the weighted mean to two decimals. Dividing by the sum of recorded weights allows partial results. An enrollment with no marks is absent.
+\[
+ A=\frac{\sum_i g_i w_i}{\sum_i w_i}
+ \qquad \text{DB201}\quad \frac{17.50(0.40)+16.00(0.60)}{0.40+0.60}=16.60
+\]
+\sub{2. Weight graded courses by coefficient}
+The view \texttt{v\_student\_semester\_gpa} combines rounded course averages for the same student, academic year and semester. The result remains on the 20-point scale.
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule\textbf{Ahmed Benali, S1 2026--2027}&\textbf{Average}&\textbf{Coefficient}&\textbf{Product}\\\midrule
+DB201 \quad Database Systems &16.60&4&66.40\\
+NET202 \quad Network Security &14.70&4&58.80\\
+CRY203 \quad Applied Cryptography &17.10&3&51.30\\\midrule
+\textbf{Total}&&\textbf{11}&\textbf{176.50}\\\bottomrule
+\end{tabularx}
+\note{\textbf{Expected GPA}\quad $176.50/11=16.05$ after rounding. Ahmed's earlier 9.00 in DB201 belongs to 2025--2026. It appears in a separate result.}
+\sub{3. Verify the boundary cases}
+The regression test accepts 0 and 20, rejects $-0.01$, 20.001 and 21, and changes the two DB201 marks to 0 and 20 in a transaction. The resulting course average is 12.00. Rolling back restores the original marks.
+\newpage
+\titleline{06 \quad ACCESS CONTROL}{What each session can see}
+The installer owns the objects. Three non-login roles receive explicit grants. Three demonstration logins inherit one role each. The client prefixes the entered username with \texttt{enscs\_} and opens a dedicated PostgreSQL connection.
+\sub{Authentication and permissions}
+The demonstration cluster uses SCRAM for TCP connections. The function \texttt{school\_login} verifies a bcrypt hash using \texttt{pgcrypto}, checks role membership and matches the profile to \texttt{session\_user}. It runs with a fixed schema search path. The application never reads the password table.
+\begin{tabularx}{\linewidth}{@{}p{35mm}X@{}}
+\toprule\textbf{Group role}&\textbf{Database privileges}\\\midrule
+enscs\_admin & Read academic data and global results. Insert, update and delete courses, enrollments, practicals, grades and rooms. Use only the five associated sequences.\\
+enscs\_teacher & Read \texttt{teaching\_results}, filtered by the teacher assigned to each course.\\
+enscs\_student & Read \texttt{my\_results} and \texttt{my\_gpa}, filtered by the account linked to the student.\\\bottomrule
+\end{tabularx}
+\sub{Query execution}
+A fixed catalogue supplies editable table and column names. Java binds form values and row identifiers through JDBC \texttt{PreparedStatement}. The Reports tab loads eight statements from the bundled SQL file. Search and column filters run on the rows already returned to that user.
+\sub{Testing access boundaries}
+The SQL test switches session authorization to each demonstration login. It checks the wrong password case, validates the student's four course results across two years and verifies that teacher results contain only DB201 and OS205. Both restricted accounts lack direct grade-table access.
+\note{\textbf{Deployment limit.} The demonstration passwords are published for grading. Use a dedicated local cluster with sample data. New accounts require both a PostgreSQL login and a matching application hash. Change both together. The remaining profiles have no provisioned database login.}
+\newpage
+\titleline{07 \quad DESKTOP INTERFACE}{Finding records and editing grades}
+\renewcommand{\shot}[2]{\par\vspace{1mm}\hfill\includegraphics[width=.92\linewidth]{#1.png}\hfill\mbox{}\tagline{#2}}
+\shot{students}{Figure 1. The directory supports free-text search, a level filter and column sorting. Registration numbers distinguish students who have similar names.}
+\shot{grades}{Figure 2. Select a row to edit or delete it. The form uses named enrollment and practical selectors. Delete requires confirmation.}
+\newpage
+\titleline{08 \quad ANALYSIS AND VERIFICATION}{Running the query dashboard}
+\renewcommand{\shot}[2]{\par\vspace{1mm}\hfill\includegraphics[width=.95\linewidth]{#1.png}\hfill\mbox{}\tagline{#2}}
+\shot{dashboard}{Figure 3. The course performance report includes cohorts with at least two graded enrollments. DB201 has 18 graded students, a mean of 13.31 and 15 marks at or above 10.}
+\sub{Eight reports from one SQL file}
+\begin{tabularx}{\linewidth}{@{}p{48mm}X@{}}
+\toprule\textbf{Report}&\textbf{Question answered}\\\midrule
+Course performance & What are the mean and pass count for each course and year?\\
+Students below 10 & How many courses did each flagged student score below 10 in?\\
+Teaching load & How many courses and coefficient units does each teacher lead?\\
+Pending grades & Which courses have students still waiting for their first mark?\\
+Above semester mean & Who scored above the mean for that year and semester?\\
+Room usage & How many sessions and hours does each room host weekly?\\
+Practical work results & How many marks exist, and what are their mean and maximum?\\
+Enrollment by department & How many distinct students and enrollments does each unit have?\\\bottomrule
+\end{tabularx}
+\sub{Verification scope}
+PostgreSQL 17 executed the scripts, role checks and five edit cycles in standalone mode. The Swing panels shown here were rendered offscreen using database exports. A live desktop run should confirm JDBC sign-in, saving and refresh over a socket before the defense.
+\end{document}
