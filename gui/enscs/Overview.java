@@ -43,7 +43,7 @@ final class Overview extends JPanel {
             String title=sections[i];
             Pill metric=new Pill(title,icons[i],CLEAR,()->open.accept(title));
             metric.setFont(font(15,true));metric.setBorder(pad(8,2));
-            counts[i]=new Pill("–",null,i==0?DARK:i==1?YELLOW:LIGHT,()->open.accept(title));
+            counts[i]=new Pill("–",null,i==0?DARK:i==1?ACCENT:LIGHT,()->open.accept(title));
             counts[i].setPreferredSize(new Dimension(64,30));counts[i].setFont(font(15,true));
             counts[i].getAccessibleContext().setAccessibleName("Open "+title);
             stats.add(row(7,metric,counts[i]));
@@ -128,12 +128,12 @@ final class Overview extends JPanel {
             JPanel line=panel(new BorderLayout(13,0));
             line.setBorder(new EmptyBorder(6,1,6,1));line.setPreferredSize(new Dimension(0,68));
             JPanel times=panel(new GridLayout(2,1));
-            times.add(label(s.start().toString(),14,true,GOLD));
+            times.add(label(s.start().toString(),14,true,MINT));
             times.add(label(s.end().toString(),12,false,alpha(WHITE,180)));
             line.add(times,BorderLayout.WEST);
             JPanel info=panel(new GridLayout(2,1));
             info.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0,2,0,0,alpha(GOLD,148)),pad(0,14)));
+                BorderFactory.createMatteBorder(0,2,0,0,alpha(MINT,148)),pad(0,14)));
             JLabel title=label(s.title(),14,true,WHITE);title.setToolTipText(s.title());info.add(title);
             String location=s.type()+"   ·   "+s.room();
             JLabel place=label(location,12,false,alpha(WHITE,197));place.setToolTipText(location);info.add(place);
@@ -162,7 +162,7 @@ final class Overview extends JPanel {
                 int height=(int)Math.round(course.mean()/20*plot);
                 boolean best=course.mean()==peak;
                 g.setColor(alpha(INK,22));g.fillRoundRect(center-8,21,16,plot,16,16);
-                g.setColor(best?new Color(0xFFCF40):INK);
+                g.setColor(best?SCARLET:EMERALD);
                 g.fillRoundRect(center-8,21+plot-height,16,height,16,16);
                 g.setColor(INK);g.setFont(font(13,true));
                 String value=String.format(Locale.ROOT,"%.2f",course.mean());
@@ -185,7 +185,7 @@ final class Overview extends JPanel {
             int x=(w-d)/2,y=10;
             g.setStroke(new BasicStroke(Math.max(9,d*.115f),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
             g.setColor(alpha(INK,26));g.drawOval(x,y,d,d);
-            g.setPaint(new GradientPaint(x,y,new Color(0xFFE68A),x+d,y+d,new Color(0xFFC529)));
+            g.setPaint(new GradientPaint(x,y,JADE,x+d,y+d,EMERALD));
             if(passed>0)g.drawArc(x,y,d,d,90,-(int)Math.round(rate*360));
             g.setColor(INK);g.setFont(font(Math.min(37,Math.max(20,d/4)),true));
             String percent=total==0?"—":Math.round(rate*100)+"%";

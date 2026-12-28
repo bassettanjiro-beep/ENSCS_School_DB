@@ -93,8 +93,10 @@ Each call opens an independent window on Swing's event dispatch thread. Closing 
 
 ## How to use the application
 
+The main tabs and buttons animate briefly. The mouse wheel scrolls smoothly and precision trackpads move the viewport directly. To turn off the extra motion, launch with `JAVA_TOOL_OPTIONS=-Denscs.reduceMotion=true ./demo.sh` or pass `-Denscs.reduceMotion=true` to Java.
+
 - Administrators start on **Overview**. Click a count to open its records. The arrows on the cards lead to Course results, Grades or Timetable. Use the day arrows to browse the weekly schedule. The refresh icon reloads the data.
-- The chart shows the six courses with the most graded enrollments, using the mean of their weighted course averages across all years. Gold marks the highest mean shown. The pass rate counts all course results of at least 10 out of 20. Recent grades are the four latest grading dates in the data, including future dates in the demonstration seed.
+- The chart shows the six courses with the most graded enrollments, using the mean of their weighted course averages across all years. Ruby marks the highest mean shown. The pass rate counts all course results of at least 10 out of 20. Recent grades are the four latest grading dates in the data, including future dates in the demonstration seed.
 - Open **People → Students**, search for an ID or name, select a level, or click a column heading to sort. Students and teachers are read-only directories.
 - Under **Academics**, open Courses, Enrollments, Practical work or Rooms. For the gradebook open **Results → Grades**. Choose Add, or select a row to edit or delete. Double-clicking an editable row opens its form. Deleting a referenced record is blocked. Use YYYY-MM-DD for dates.
 - For a TP mark choose an enrollment and a practical in the same course. For all other marks choose None for the practical. Grades range from 0 through 20. Weights are greater than 0 and at most 1. Both allow two decimal places.
@@ -111,7 +113,7 @@ Run these against an isolated seed as a regular OS user.
 ./demo.sh --test
 ```
 
-The first command requires PostgreSQL binaries and a JDK only. It runs a fresh standalone backend, loads the schema, seed and permissions, checks invalid data and role visibility, executes all eight reports, prepares the Java catalogue's SQL and exercises its five write paths. It also regenerates the PNG files in docs using Swing panels and seed exports. The transaction fixtures assume the original seed order. The second command opens a real loopback JDBC connection with each demo login and rolls back its changes. It requires a driver and permission to open local sockets.
+The first command requires PostgreSQL binaries and a JDK only. It runs a fresh standalone backend, loads the schema, seed and permissions, checks invalid data and role visibility, executes all eight reports, prepares the Java catalogue's SQL and exercises its five write paths. It checks rapid page changes and scrolling, then regenerates the PNG files in docs using Swing panels and seed exports. The transaction fixtures assume the original seed order. The second command opens a real loopback JDBC connection with each demo login and rolls back its changes. It requires a driver and permission to open local sockets.
 
 The SQL and headless Swing checks passed during development. The development sandbox denied server sockets. Run the live JDBC test and the desktop demo before presenting. If login fails, confirm the correct database, port, role script and password authentication. If you see a connection error after stopping the server, sign out and reconnect.
 
@@ -129,7 +131,7 @@ The SQL and headless Swing checks passed during development. The development san
 | docs/erd.tex, docs/report.tex | Editable TikZ and LaTeX sources. Run pdflatex on report.tex from docs with Source Sans Pro, TikZ and standard LaTeX packages installed. |
 | docs/DEFENSE.md | Suggested demonstration and expected results |
 
-The cream, yellow and charcoal palette draws on [Nixtio](https://dribbble.com/shots/26157604-Nixtio-Smart-HR-Employee-Dashboard-UI). The reflective widget edges draw on [Fina](https://dribbble.com/shots/26395181-Fina-Marketing-team-dashboard-SaaS-B2B). Java2D paints the visuals locally.
+The interface uses ruby, emerald and off-white with rounded cards inspired by [Nixtio](https://dribbble.com/shots/26157604-Nixtio-Smart-HR-Employee-Dashboard-UI). The reflective widget edges draw on [Fina](https://dribbble.com/shots/26395181-Fina-Marketing-team-dashboard-SaaS-B2B). Java2D paints the visuals locally.
 
 ## Submission
 

@@ -14,6 +14,7 @@ import java.nio.file.Path;
 public final class SchoolApp {
     final JFrame window=new JFrame("ENSCS   /   School records");
     final Map<String,String> reports;
+    private final DbTasks tasks=new DbTasks();
     SchoolDb db;
     Workspace workspace;
     RecordsView desk;
@@ -25,7 +26,10 @@ public final class SchoolApp {
         window.setSize(Math.min(1250,bounds.width),Math.min(810,bounds.height));
         window.setLocationRelativeTo(null);window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         window.addWindowListener(new WindowAdapter(){
-            @Override public void windowClosed(WindowEvent e){disconnect(db);}
+            @Override public void windowClosed(WindowEvent e){
+                tasks.close();
+                disconnect(db);
+            }
         });
         JComponent glass=(JComponent)window.getGlassPane();
         glass.addMouseListener(new MouseAdapter(){});glass.setFocusTraversalKeysEnabled(false);
@@ -42,27 +46,24 @@ public final class SchoolApp {
         }.execute();
     }
 
-    // Database IO runs away from Swing's event dispatch thread.
-    boolean busy;
+    // Only exclusive actions, such as saving a grade, should block input.
+    private boolean busy;
+    private void busy(boolean value) {
+        busy=value;
+        window.getGlassPane().setVisible(value);
+        if(value)window.getGlassPane().requestFocusInWindow();
+    }
     <T> void run(Callable<T> job,Consumer<T> ok,Consumer<String> fail) {
         if(busy)return;
-        busy=true;window.getGlassPane().setVisible(true);window.getGlassPane().requestFocusInWindow();
-        new SwingWorker<T,Void>() {
-            protected T doInBackground() throws Exception {return job.call();}
-            protected void done(){
-                busy=false;window.getGlassPane().setVisible(false);
-                try {
-                    T result=get();
-                    if(window.isDisplayable())ok.accept(result);
-                    else if(result instanceof SchoolDb connection)disconnect(connection);
-                } catch(java.util.concurrent.ExecutionException ex){
-                    if(window.isDisplayable())fail.accept(message(ex.getCause()));
-                } catch(InterruptedException ex){
-                    Thread.currentThread().interrupt();
-                    if(window.isDisplayable())fail.accept("Operation interrupted.");
-                }
-            }
-        }.execute();
+        busy(true);
+        tasks.action(job,result->{
+            busy(false);
+            if(window.isDisplayable())ok.accept(result);
+            else if(result instanceof SchoolDb connection)disconnect(connection);
+        },err->{
+            busy(false);
+            if(window.isDisplayable())fail.accept(message(err));
+        });
     }
     static String message(Throwable error) {
         if(error instanceof SQLException ex) return switch(Objects.toString(ex.getSQLState(),"")) {
@@ -99,16 +100,20 @@ public final class SchoolApp {
     }
     void logout(){run(()->{db.close();return true;},x->login(),err->login());}
     void load() {
+        if(busy)return;
         if(workspace.isHome()) {
-            run(()->OverviewData.load(db),workspace.overview::update,err->{
-                workspace.overview.failed();alert(err);
+            tasks.read(()->OverviewData.load(db),workspace.overview::update,err->{
+                workspace.overview.failed();alert(message(err));
             });
             return;
         }
-        String sql=desk.sql();desk.status.setText("Loading…");
-        run(()->db.query(sql),model->{
-            desk.showRows(model);desk.status.setText("Updated just now");
-        },err->{desk.status.setText("Could not load records");alert(err);});
+        String sql=desk.sql();
+        boolean editable=desk.current!=null && desk.current.editor()!=null;
+        desk.loading();
+        tasks.read(()->RecordData.prepare(db.query(sql),editable),data->{
+            desk.showRows(data);
+            desk.status.setText("Updated just now");
+        },err->{desk.failed();alert(message(err));});
     }
     void delete(Integer id) {
         if(id==null)return;

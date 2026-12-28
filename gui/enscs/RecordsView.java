@@ -31,7 +31,8 @@ final class RecordsView extends JPanel {
     final JComboBox<String> reportList;
     Catalog.Page current;
     TableRowSorter<DefaultTableModel> sorter;
-    int filterColumn=-1;
+    private RecordData rows;
+    private boolean loading;
     Runnable reload=()->{};
     Consumer<Integer> modify=id->{};
     Consumer<Integer> remove=id->{};
@@ -67,13 +68,13 @@ final class RecordsView extends JPanel {
         });
         combo(reportList,296,42);
         reportList.getAccessibleContext().setAccessibleName("Report");
-        reportList.addActionListener(e->{if(current==null) {search.setText("");clearTable();reload.run();}});
+        reportList.addActionListener(e->{if(current==null) {clearTable();search.setText("");reload.run();}});
     }
 
     private void configureTable() {
         table.setRowHeight(54);table.setFont(font(14,false));table.setForeground(INK);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);table.setShowGrid(false);
-        table.setIntercellSpacing(new Dimension(0,0));table.setSelectionBackground(new Color(0xFFE690));
+        table.setIntercellSpacing(new Dimension(0,0));table.setSelectionBackground(SELECTED);
         table.setSelectionForeground(INK);table.setFillsViewportHeight(true);table.setOpaque(false);
         table.getSelectionModel().addListSelectionListener(e->selection());
         table.addMouseListener(new MouseAdapter(){
@@ -89,7 +90,7 @@ final class RecordsView extends JPanel {
         header.setDefaultRenderer((t,value,sel,focus,r,c)->{
             JLabel h=(JLabel)base.getTableCellRendererComponent(t,value,sel,focus,r,c);
             h.setHorizontalAlignment(SwingConstants.LEFT);h.setBorder(pad(0,14));h.setOpaque(true);
-            h.setBackground(new Color(0xEFEFE7));h.setForeground(SUB);
+            h.setBackground(new Color(0xE4F1ED));h.setForeground(SUB);
             return h;
         });
         scroll(scroll,false);scroll.getColumnHeader().setOpaque(false);
@@ -113,8 +114,18 @@ final class RecordsView extends JPanel {
         add.setVisible(writable);edit.setVisible(writable);delete.setVisible(writable);
         selection();revalidate();repaint();reload.run();
     }
+    void loading() {
+        loading=true;
+        status.setText("Loading…");
+        selection();
+    }
+    void failed() {
+        loading=false;
+        status.setText("Could not load records");
+        selection();
+    }
     private void clearTable() {
-        sorter=null;table.setRowSorter(null);table.setModel(SchoolDb.table(new String[0]));
+        rows=null;sorter=null;table.setRowSorter(null);table.setModel(SchoolDb.table(new String[0]));
         filter.setVisible(false);filter.removeAllItems();count.setText("");
         scroll.getViewport().setViewPosition(new Point());
     }
@@ -124,56 +135,56 @@ final class RecordsView extends JPanel {
         return row<0?null:(Integer)table.getModel().getValueAt(table.convertRowIndexToModel(row),0);
     }
     void selection() {
-        boolean picked=edit.isVisible() && table.getSelectedRow()>=0;
+        add.setEnabled(!loading);
+        boolean picked=!loading && edit.isVisible() && table.getSelectedRow()>=0;
         edit.setEnabled(picked);delete.setEnabled(picked);
     }
-    void showRows(DefaultTableModel model) {
+    void showRows(RecordData data) {
+        loading=false;
+        rows=data;
+        var model=data.model();
         sorter=null;table.setRowSorter(null);table.setModel(model);
         boolean writable=current!=null && current.editor()!=null;
-        if(writable) table.removeColumn(table.getColumnModel().getColumn(0));
-        sorter=new TableRowSorter<>(model);table.setRowSorter(sorter);
-        filterColumn=-1;
-        String last=(String)filter.getSelectedItem();filter.removeAllItems();
+        if(writable)table.removeColumn(table.getColumnModel().getColumn(0));
+        String last=(String)filter.getSelectedItem();
         int width=0;
+        FontMetrics metrics=table.getFontMetrics(table.getFont());
         for(int i=0;i<table.getColumnCount();i++) {
-            TableColumn c=table.getColumnModel().getColumn(i);String key=c.getHeaderValue().toString();
-            int col=c.getModelIndex();
-            int pixels=key.length()*9+38;
-            for(int j=0;j<model.getRowCount();j++)
-                pixels=Math.max(pixels,table.getFontMetrics(table.getFont()).stringWidth(Objects.toString(model.getValueAt(j,col),""))+32);
+            TableColumn c=table.getColumnModel().getColumn(i);
+            String key=c.getHeaderValue().toString();
+            int col=c.getModelIndex(),pixels=key.length()*9+38;
+            // Bound font measurement on the EDT, including for very large reports.
+            int sample=Math.min(model.getRowCount(),200);
+            for(int j=0;j<sample;j++) {
+                int row=sample<=1?0:(int)((long)j*(model.getRowCount()-1)/(sample-1));
+                pixels=Math.max(pixels,metrics.stringWidth(Objects.toString(model.getValueAt(row,col),""))+32);
+            }
             if(Cell.PERSON.contains(key))pixels+=44;
             pixels=Math.min(pixels,420);c.setPreferredWidth(pixels);width+=pixels;
             c.setCellRenderer(new Cell());
-            if(filterColumn==-1 && Set.of("Level","Semester","Academic year","Building","Rank","Day","Assessment").contains(key))
-                filterColumn=col;
         }
         table.setPreferredScrollableViewportSize(new Dimension(width,350));
-        if(filterColumn!=-1) {
-            TreeSet<String> items=new TreeSet<>();
-            for(int i=0;i<model.getRowCount();i++)items.add(String.valueOf(model.getValueAt(i,filterColumn)));
-            String column=model.getColumnName(filterColumn);
-            filter.addItem(switch(column) {
-                case "Academic year" -> "All academic years";
-                case "Day" -> "All days";
-                default -> "All "+column.toLowerCase(Locale.ROOT)+"s";
-            });
-            items.forEach(filter::addItem);if(last!=null && items.contains(last))filter.setSelectedItem(last);
-        }
-        filter.setVisible(filterColumn!=-1);applyFilter();selection();revalidate();
+        filter.setModel(new DefaultComboBoxModel<>(data.choices()));
+        if(last!=null)filter.setSelectedItem(last);
+        filter.setVisible(data.filterColumn()>=0);
+        // Attach the sorter only after the controls have their final values.
+        sorter=new TableRowSorter<>(model);table.setRowSorter(sorter);
+        applyFilter();selection();revalidate();
     }
     void applyFilter() {
         if(sorter==null)return;
         String phrase=search.getText().strip().toLowerCase(Locale.ROOT);
         String chosen=filter.getSelectedIndex()>0?(String)filter.getSelectedItem():null;
-        int start=current!=null && current.editor()!=null?1:0;
-        sorter.setRowFilter(new RowFilter<>() {
-            public boolean include(Entry<? extends DefaultTableModel,? extends Integer> r) {
-                if(chosen!=null && !chosen.equals(r.getStringValue(filterColumn)))return false;
-                for(int i=start;i<r.getValueCount();i++)
-                    if(r.getStringValue(i).toLowerCase(Locale.ROOT).contains(phrase))return true;
-                return false;
-            }
-        });
+        if(phrase.isEmpty() && chosen==null) {
+            if(sorter.getRowFilter()!=null)sorter.setRowFilter(null);
+        } else {
+            sorter.setRowFilter(new RowFilter<>() {
+                public boolean include(Entry<? extends DefaultTableModel,? extends Integer> r) {
+                    return (chosen==null || chosen.equals(r.getStringValue(rows.filterColumn())))
+                        && rows.searchable()[r.getIdentifier()].contains(phrase);
+                }
+            });
+        }
         int n=table.getRowCount();
         count.setText(n==0?"No matching records":n+" of "+table.getModel().getRowCount()+" records");
     }
@@ -182,6 +193,12 @@ final class RecordsView extends JPanel {
         static final Set<String> PERSON=Set.of("Student","Student name","Teacher","Supervisor");
         static final Set<String> TAG=Set.of("Level","Semester","Assessment","Session","Rank");
         static final Set<String> SCORE=Set.of("Grade","Average","GPA","Mean","Semester gpa");
+        private static final Color BADGE=new Color(0xD5EEE6);
+        private static final EmptyBorder PLAIN_PAD=new EmptyBorder(0,14,0,4), TAG_PAD=new EmptyBorder(0,24,0,4);
+        private static final Font TAG_FONT=font(12,true), STRONG=font(14,true), NORMAL=font(14,false);
+        private final Map<String,Initials> people=new LinkedHashMap<>() {
+            @Override protected boolean removeEldestEntry(Map.Entry<String,Initials> e){return size()>64;}
+        };
         private Color badge;
         private boolean highlight;
         @Override public Component getTableCellRendererComponent(JTable t,Object value,boolean sel,boolean focus,int row,int col) {
@@ -190,20 +207,20 @@ final class RecordsView extends JPanel {
             boolean person=PERSON.contains(name),tag=TAG.contains(name);
             boolean mark=SCORE.contains(name) && value instanceof Number;
             String text=Objects.toString(value,"");
-            setIcon(person?new Initials(text,32):null);setIconTextGap(10);
-            setFont(font(tag?12:14,col==0 || mark || person || tag));
-            badge=tag?new Color(0xF7E9B8):null;
+            setIcon(person?people.computeIfAbsent(text,nameKey->new Initials(nameKey,32)):null);setIconTextGap(10);
+            setFont(tag?TAG_FONT:(col==0 || mark || person)?STRONG:NORMAL);
+            badge=tag?BADGE:null;
             setForeground(INK);
-            if(mark && ((Number)value).doubleValue()<10)setForeground(RED);
+            if(mark && ((Number)value).doubleValue()<10)setForeground(RUBY);
             highlight=sel;
-            setOpaque(false);setBorder(new EmptyBorder(0,tag?24:14,0,4));
+            setOpaque(false);setBorder(tag?TAG_PAD:PLAIN_PAD);
             setToolTipText(text);return this;
         }
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g=graphics(graphics);
-            if(highlight){g.setColor(new Color(0xFFE695));g.fillRect(0,0,getWidth(),getHeight());}
+            if(highlight){g.setColor(SELECTED);g.fillRect(0,0,getWidth(),getHeight());}
             if(badge!=null) {
-                g.setColor(highlight?CREAM:badge);
+                g.setColor(highlight?PEARL:badge);
                 g.fillRoundRect(14,(getHeight()-25)/2,g.getFontMetrics(getFont()).stringWidth(getText())+20,25,25,25);
             }
             g.setColor(LINE);g.drawLine(0,getHeight()-1,getWidth(),getHeight()-1);

@@ -19,4 +19,5 @@ for f in schema.sql seed.sql security_roles.sql tests/check.sql queries.sql "$tm
         grep -q 'updated_grade = "19"' "$tmp/output" || { echo "Grade edit failed"; exit 1; }
     fi
 done
+java -Djava.awt.headless=true -cp build enscs.Responsiveness
 java -Djava.awt.headless=true -cp build enscs.Verify render "$tmp"

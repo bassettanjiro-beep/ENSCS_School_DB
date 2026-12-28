@@ -7,7 +7,7 @@ import static enscs.ui.Glass.*;
 
 /** Deterministic, local avatars for people without profile pictures. */
 final class Initials implements Icon {
-    private static final int[] TONES={0xFCE289,0xE4DFD2,0xDBE2E4,0xF4D7B7,0xE0E2C9};
+    private static final int[] TONES={0xB7E3D7,0xF8DADD,0xDCE9E7,0xF2CED1,0xC3E4DD};
     private final String text;
     private final int size;
     private final Color tone;

@@ -1,6 +1,7 @@
 package enscs;
 
 import enscs.ui.Symbol;
+import enscs.ui.TabBar;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -14,9 +15,11 @@ final class Workspace extends Backdrop {
     private final Map<String,Catalog.Page> pages=new LinkedHashMap<>();
     private final Map<String,List<String>> groups=new LinkedHashMap<>();
     private final Map<String,Pill> tabs=new LinkedHashMap<>();
+    private final TabBar nav=new TabBar();
     final RecordsView records;
     final Overview overview;
-    private final JPanel body=panel(new BorderLayout());
+    private final CardLayout layout=new CardLayout();
+    private final JPanel body=panel(layout);
     Runnable refresh=()->{};
     private boolean home;
     Workspace(String name,String role,Map<String,String> reports,Runnable logout) {
@@ -27,7 +30,9 @@ final class Workspace extends Backdrop {
         records=new RecordsView(admin?reports:Map.of());
         records.reload=()->refresh.run();
         overview=admin?new Overview(this::navigate,()->refresh.run()):null;
+        body.add(records,"records");
         if(admin) {
+            body.add(overview,"overview");
             groups.put("Overview",List.of("Overview"));
             groups.put("People",List.of("Students","Teachers"));
             groups.put("Academics",List.of("Courses","Enrollments","Practical work","Rooms"));
@@ -40,7 +45,6 @@ final class Workspace extends Backdrop {
         JPanel bar=panel(new BorderLayout());
         bar.setBorder(pad(0,6));
         JLabel logo=brand();logo.setPreferredSize(new Dimension(188,54));bar.add(logo,BorderLayout.WEST);
-        Card nav=new Card(new FlowLayout(FlowLayout.CENTER,1,0),Finish.MILK,30);
         nav.setBorder(new EmptyBorder(6,7,10,7));
         groups.forEach((title,links)->{
             Pill tab=new Pill(title,null,CLEAR,()->navigate(links.get(0)));
@@ -59,13 +63,10 @@ final class Workspace extends Backdrop {
     void navigate(String name) {
         String group=groups.entrySet().stream().filter(e->e.getValue().contains(name))
             .map(Map.Entry::getKey).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown page"));
-        tabs.forEach((key,tab)->tab.setSelected(key.equals(group)));
-        body.removeAll();home=name.equals("Overview");
-        if(home){body.add(overview);refresh.run();}
-        else {
-            body.add(records);
-            records.open(pages.get(name),groups.get(group),this::navigate);
-        }
-        revalidate();repaint();
+        nav.select(tabs.get(group));
+        home=name.equals("Overview");
+        layout.show(body,home?"overview":"records");
+        if(home)refresh.run();
+        else records.open(pages.get(name),groups.get(group),this::navigate);
     }
 }

@@ -6,16 +6,17 @@ import javax.swing.plaf.basic.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.*;
-import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.List;
 
 /** Shared, dependency-free Swing styling for forms, dashboards and tables. */
 public final class Glass {
     private Glass() {}
-    public static final Color INK=new Color(0x222221), SUB=new Color(0x62625C),
-        GOLD=new Color(0xFFDA65), CREAM=new Color(0xFFFEF7), WHITE=Color.WHITE,
-        LINE=new Color(46,42,26,28), RED=new Color(0xA54029);
+    // Ruby Emerald Harmony. Tints keep the glass translucent and the text readable.
+    public static final Color RUBY=new Color(0xBB030C), SCARLET=new Color(0xC71622),
+        EMERALD=new Color(0x006F59), JADE=new Color(0x258570), PEARL=new Color(0xFAF8F8),
+        INK=new Color(0x102F2A), SUB=new Color(0x4B635E), WHITE=Color.WHITE,
+        MINT=new Color(0xBDF5DF), SELECTED=new Color(0xBDE6DA), LINE=alpha(EMERALD,39);
     private static final List<String> FAMILIES=Arrays.asList(
         GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames());
     private static String family(String... names) {
@@ -61,7 +62,7 @@ public final class Glass {
                 Graphics2D g=Glass.graphics(graphics);g.translate(x,y);
                 for(int i=2;i>=0;i--) {
                     int top=i*8+1;
-                    g.setColor(i==1?new Color(0xF4C33F):INK);
+                    g.setColor(i==1?RUBY:EMERALD);
                     g.fillPolygon(new int[]{0,17,34,17},new int[]{top+8,top,top+8,top+16},4);
                 }
                 g.dispose();
@@ -76,53 +77,43 @@ public final class Glass {
             new Color[]{color,alpha(color,color.getAlpha()/2),alpha(color,0)}));
         g.fill(new Ellipse2D.Float(x-radius,y-radius,2*radius,2*radius));
     }
-    public static class Backdrop extends JPanel {
-        private BufferedImage background;
-        public Backdrop(LayoutManager layout){super(layout);}
-        @Override protected void paintComponent(Graphics graphics) {
-            int w=getWidth(),h=getHeight();
-            if(w<=0 || h<=0)return;
-            if(background==null || background.getWidth()!=w || background.getHeight()!=h) {
-                background=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
-                Graphics2D g=background.createGraphics();
-                g.setPaint(new GradientPaint(0,0,new Color(0xE2E4E7),w*.35f,h,new Color(0xF5F1DF)));
-                g.fillRect(0,0,w,h);
-                glow(g,w*.99f,h*.45f,w*.51f,new Color(255,216,97,193));
-                glow(g,w*.6f,h*.65f,w*.34f,new Color(255,241,172,160));
-                glow(g,w*.39f,h*1.15f,w*.57f,new Color(255,217,91,210));
-                glow(g,w*.61f,h*.17f,w*.29f,alpha(WHITE,124));
-                glow(g,w*.02f,h*.82f,w*.38f,new Color(255,250,220,170));
-                g.dispose();
-            }
-            graphics.drawImage(background,0,0,null);
+    public static class Backdrop extends LayerPanel {
+        public Backdrop(LayoutManager layout){super(layout,true);}
+        @Override protected void paintLayer(Graphics2D g,int w,int h) {
+            g.setPaint(new GradientPaint(0,0,new Color(0xF5F7F6),w*.35f,h,PEARL));
+            g.fillRect(0,0,w,h);
+            glow(g,w*.03f,h*1.03f,w*.46f,alpha(SCARLET,65));
+            glow(g,w*.62f,h*1.23f,w*.48f,alpha(JADE,76));
+            glow(g,w*.99f,h*.26f,w*.44f,alpha(JADE,82));
+            glow(g,w*.42f,h*.25f,w*.31f,alpha(WHITE,206));
+            glow(g,w*.02f,h*.12f,w*.34f,alpha(JADE,31));
         }
     }
 
     public enum Finish { FROST, SMOKE, MILK }
     /** Translucent gradient body, fine reflective rim, and a soft ambient shadow. */
-    public static class Card extends JPanel {
+    public static class Card extends LayerPanel {
         private final Finish finish;
         private final int radius;
         public Card(LayoutManager layout,Finish finish,int radius) {
-            super(layout);setOpaque(false);this.finish=finish;this.radius=radius;
+            super(layout,false);this.finish=finish;this.radius=radius;
         }
         public Card(LayoutManager layout) {this(layout,Finish.FROST,27);}
-        @Override protected void paintComponent(Graphics graphics) {
-            Graphics2D g=Glass.graphics(graphics);
-            int w=getWidth(),h=getHeight(),arc=radius*2;
+        @Override protected void paintLayer(Graphics2D g,int w,int h) {
+            int arc=radius*2;
             boolean dark=finish==Finish.SMOKE;
             for(int i=1;i<=4;i++) {
-                g.setColor(new Color(70,55,12,4));
+                g.setColor(alpha(INK,5));
                 g.fillRoundRect(5-i,6-i,w-10+i*2,h-12+i*2,arc,arc);
             }
             Shape body=new RoundRectangle2D.Float(3.5f,2.5f,w-7,h-9,arc,arc);
-            Color top=dark?new Color(50,50,49,240):alpha(WHITE,finish==Finish.MILK?238:176);
-            Color bottom=dark?new Color(19,19,19,247):alpha(CREAM,finish==Finish.MILK?218:160);
+            Color top=dark?alpha(EMERALD,254):alpha(WHITE,finish==Finish.MILK?238:176);
+            Color bottom=dark?new Color(0x003D35):alpha(PEARL,finish==Finish.MILK?218:160);
             g.setPaint(new GradientPaint(w*.15f,0,top,w*.8f,h,bottom));g.fill(body);
             Shape old=g.getClip();g.clip(body);
             if(dark) {
-                glow(g,w*.72f,-6,w*.47f,new Color(255,216,98,104));
-                glow(g,w*.22f,h*1.08f,w*.5f,alpha(WHITE,32));
+                glow(g,w*.72f,-6,w*.47f,alpha(MINT,58));
+                glow(g,w*.22f,h*1.08f,w*.5f,alpha(JADE,98));
             } else {
                 glow(g,w*.16f,0,Math.max(1,w*.4f),alpha(WHITE,133));
             }
@@ -145,13 +136,16 @@ public final class Glass {
                     new float[]{0,1},new Color[]{WHITE,alpha(WHITE,0)}));
                 g.setStroke(new BasicStroke(2.1f));g.draw(body);
             }
-            g.dispose();
         }
     }
 
-    public enum Style { DARK, CLEAR, LIGHT, YELLOW, DANGER, GHOST }
+    public enum Style { DARK, CLEAR, LIGHT, ACCENT, DANGER, GHOST }
     public static class Pill extends JButton {
         private final Style style;
+        private final Timer fade=new Timer(15,e->advanceHover());
+        private boolean hovered;
+        private float hover,from;
+        private long started;
         public Pill(String text,Symbol icon,Style style,Runnable action) {
             super(text,icon);this.style=style;
             setFont(font(13,true));setIconTextGap(7);
@@ -159,26 +153,51 @@ public final class Glass {
             setBorder(pad(10,text.isEmpty()?10:16));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setRolloverEnabled(true);
+            getModel().addChangeListener(e->{
+                boolean next=getModel().isRollover()&&isEnabled();
+                if(next==hovered)return;
+                hovered=next;
+                if(!isShowing() || !Motion.enabled() || !isEnabled()) {
+                    fade.stop();
+                    hover=next?1:0;
+                    return;
+                }
+                from=hover;
+                started=System.nanoTime();
+                fade.start();
+            });
             if(action!=null)addActionListener(e->action.run());
+        }
+        private void advanceHover() {
+            float progress=Motion.ease(started,115);
+            hover=from+((hovered?1:0)-from)*progress;
+            if(progress>=1)fade.stop();
+            repaint();
+        }
+        @Override public void removeNotify() {
+            fade.stop();hovered=false;hover=0;
+            super.removeNotify();
         }
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g=Glass.graphics(graphics);
             int w=getWidth(),h=getHeight();
-            boolean hover=getModel().isRollover()&&isEnabled();
             boolean dark=isSelected()||style==Style.DARK,ghost=style==Style.GHOST;
-            Color base=dark?INK:switch(style) {
-                case YELLOW -> GOLD;
+            Color base=dark?EMERALD:switch(style) {
+                case ACCENT -> RUBY;
                 case DANGER,LIGHT -> alpha(WHITE,185);
                 case GHOST -> alpha(WHITE,28);
                 default -> alpha(WHITE,0);
             };
-            if(hover)base=dark?new Color(0x3D3D39):ghost?alpha(WHITE,60):style==Style.YELLOW?new Color(0xFFCF38):WHITE;
-            if(getModel().isPressed())base=dark?Color.BLACK:alpha(GOLD,215);
-            Color fg=dark||ghost?WHITE:style==Style.DANGER?RED:INK;
-            if(!isEnabled()){base=alpha(base,85);fg=new Color(129,128,119);}
+            if(hover>0) {
+                Color tint=dark?JADE:ghost?alpha(WHITE,60):style==Style.ACCENT?SCARLET:WHITE;
+                base=Motion.blend(base,tint,hover);
+            }
+            if(getModel().isPressed())base=dark?INK:style==Style.ACCENT?RUBY:ghost?alpha(INK,145):SELECTED;
+            Color fg=dark||ghost||style==Style.ACCENT?WHITE:style==Style.DANGER?RUBY:INK;
+            if(!isEnabled()){base=alpha(base,85);fg=new Color(0x75847F);}
             g.setColor(base);g.fillRoundRect(0,0,w,h,h,h);
             if(hasFocus() || ghost || style==Style.LIGHT || style==Style.DANGER) {
-                g.setColor(hasFocus()?new Color(0xC39112):ghost?alpha(WHITE,64):LINE);
+                g.setColor(hasFocus()?(dark||ghost||style==Style.ACCENT?MINT:JADE):ghost?alpha(WHITE,64):LINE);
                 g.setStroke(new BasicStroke(hasFocus()?2:1));
                 g.drawRoundRect(1,1,w-2,h-2,h,h);
             }
@@ -202,7 +221,7 @@ public final class Glass {
     }
     public static JPanel field(JTextField input,Symbol icon,String hint) {
         input.setBorder(null);input.setOpaque(false);input.setFont(font(14,false));input.setForeground(INK);
-        input.setSelectionColor(GOLD);input.setSelectedTextColor(INK);
+        input.setSelectionColor(SELECTED);input.setSelectedTextColor(INK);
         JPanel p=new JPanel(new BorderLayout(9,0)) {
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g=Glass.graphics(graphics);
@@ -226,13 +245,13 @@ public final class Glass {
     private static void surface(Graphics2D g,int w,int h,boolean focus) {
         int arc=Math.min(32,h);
         g.setColor(alpha(WHITE,196));g.fillRoundRect(1,1,w-2,h-2,arc,arc);
-        g.setColor(focus?new Color(0xC59623):LINE);
+        g.setColor(focus?JADE:LINE);
         g.setStroke(new BasicStroke(focus?1.65f:1));
         g.drawRoundRect(1,1,w-2,h-2,arc,arc);
     }
     public static void combo(JComboBox<?> box,int width,int height) {
         box.setOpaque(false);box.setFont(font(13,true));box.setForeground(INK);
-        box.setBackground(CREAM);box.setBorder(pad(1,7));
+        box.setBackground(PEARL);box.setBorder(pad(1,7));
         box.setUI(new BasicComboBoxUI(){
             @Override protected JButton createArrowButton() {
                 JButton b=new JButton(Symbol.DOWN);b.setBorder(null);b.setContentAreaFilled(false);
@@ -249,13 +268,14 @@ public final class Glass {
             @Override public Component getListCellRendererComponent(JList<?> list,Object value,int i,boolean sel,boolean focus){
                 super.getListCellRendererComponent(list,value,i,sel,focus);
                 setOpaque(i>=0);setBorder(pad(i<0?0:8,8));
-                setForeground(INK);setBackground(sel?GOLD:CREAM);return this;
+                setForeground(INK);setBackground(sel?SELECTED:PEARL);return this;
             }
         });
         box.setPreferredSize(new Dimension(width,height));
     }
     public static void scroll(JScrollPane pane,boolean dark) {
         pane.setBorder(null);pane.setOpaque(false);pane.getViewport().setOpaque(false);
+        if(Motion.enabled())Motion.smoothWheel(pane);
         for(JScrollBar bar:List.of(pane.getVerticalScrollBar(),pane.getHorizontalScrollBar())) {
             bar.setOpaque(false);bar.setUnitIncrement(16);
             bar.setUI(new BasicScrollBarUI(){

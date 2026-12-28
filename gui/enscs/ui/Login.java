@@ -11,7 +11,7 @@ import static enscs.ui.Glass.Style.*;
 public final class Login extends Backdrop {
     public final JTextField user=new JTextField();
     public final JPasswordField pass=new JPasswordField();
-    public final JLabel error=label(" ",13,true,RED);
+    public final JLabel error=label(" ",13,true,RUBY);
     public final JButton submit;
 
     public Login(Runnable signIn) {
@@ -66,20 +66,20 @@ public final class Login extends Backdrop {
     }
 
     /** Layered glass tiles echo the ENSCS mark. Drawn as projected, rounded squares. */
-    private static final class StackArt extends JComponent {
-        @Override protected void paintComponent(Graphics graphics) {
-            Graphics2D g=Glass.graphics(graphics);
-            g.scale(getWidth()/415.,getHeight()/285.);
+    private static final class StackArt extends LayerPanel {
+        StackArt(){super(null,false);}
+        @Override protected void paintLayer(Graphics2D g,int width,int height) {
+            g.scale(width/415.,height/285.);
             g.translate(201,137);
             g.scale(.94,.94);
             g.scale(1,.2);
-            glow(g,5,573,177,new Color(103,71,0,112));
+            glow(g,5,573,177,alpha(EMERALD,91));
             g.scale(1,1/.2);
             for(int i=0;i<2;i++){
                 g.rotate(-.16);
                 g.setColor(alpha(WHITE,172));g.setStroke(new BasicStroke(1.3f));
                 g.drawOval(-198,-82,396,164);
-                g.setColor(i==0?INK:new Color(0xFFCE35));g.fillOval(i==0?187:-197,10,10,10);
+                g.setColor(i==0?EMERALD:RUBY);g.fillOval(i==0?187:-197,10,10,10);
             }
             g.rotate(.32);
             for(int i=2;i>=0;i--) {
@@ -87,8 +87,8 @@ public final class Login extends Backdrop {
                 layer.translate(0,(i-1)*54);
                 layer.scale(1,.51);
                 layer.rotate(Math.PI/4);
-                Color a=i==2?new Color(0x666760):i==1?new Color(0xFFEF94):alpha(WHITE,216);
-                Color b=i==2?new Color(0x191A1A):i==1?new Color(0xFFC624):new Color(255,245,190,74);
+                Color a=i==2?JADE:i==1?SCARLET:alpha(WHITE,215);
+                Color b=i==2?EMERALD:i==1?RUBY:alpha(PEARL,82);
                 for(int y=19;y>=0;y--) {
                     layer.setPaint(new GradientPaint(-96,0,y==0?a:b,98,0,y==0?b:a));
                     layer.fillRoundRect(-99+y,-99+y,198,198,43,43);
@@ -100,11 +100,10 @@ public final class Login extends Backdrop {
                     layer.drawRoundRect(-93,-93,186,186,36,36);
                     layer.rotate(-Math.PI/4);
                     layer.scale(1,1/.51);
-                    Symbol.CAP.draw(layer,-32,-32,64,INK);
+                    Symbol.CAP.draw(layer,-32,-32,64,EMERALD);
                 }
                 layer.dispose();
             }
-            g.dispose();
         }
     }
 }

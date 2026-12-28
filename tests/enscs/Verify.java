@@ -103,26 +103,36 @@ public final class Verify {
         require(desk.current.title().equals("Teachers"),"staff navigation");
         int i=0;
         for(var page:Catalog.pages("ADMIN")) {
-            workspace.navigate(page.title());desk.showRows(model(dir,i++));
+            workspace.navigate(page.title());desk.showRows(RecordData.prepare(model(dir,i++),page.editor()!=null));
             require(desk.table.getRowCount()>0,page.title());
             if(page.title().equals("Students")) {
                 capture(workspace,"students");desk.search.setText("ahmed");
                 require(desk.table.getRowCount()==1,"student name search");
                 desk.search.setText("");desk.filter.setSelectedItem("2CP");
                 require(desk.table.getRowCount()==16,"level filter");
+                desk.search.setText("AHMED");
+                require(desk.table.getRowCount()==1,"case insensitive indexed search with filter");
+                desk.filter.setSelectedItem("1CS");
+                require(desk.table.getRowCount()==0,"filter and search both apply");
+                desk.search.setText("");desk.filter.setSelectedIndex(0);
+                require(desk.table.getRowCount()==20,"clear both controls");
             }
             if(page.editor()!=null) {
                 if(page.title().equals("Grades"))capture(workspace,"grades");
                 desk.table.getRowSorter().toggleSortOrder(1);
                 desk.table.setRowSelectionInterval(0,0);
                 require(desk.selectedId()>0 && desk.edit.isEnabled(),"selected key");
+                desk.loading();
+                require(!desk.edit.isEnabled() && !desk.add.isEnabled(),"no edits while refreshing");
+                desk.failed();
+                require(desk.edit.isEnabled() && desk.add.isEnabled(),"edit state restored");
             }
             if(page.title().equals("Semester GPA")) capture(workspace,"results");
         }
         i+=Catalog.pages("TEACHER").size()+Catalog.pages("STUDENT").size();
         workspace.navigate("Query dashboard");
         for(int r=0;r<desk.reports.size();r++) {
-            desk.reportList.setSelectedIndex(r);desk.showRows(model(dir,i++));
+            desk.reportList.setSelectedIndex(r);desk.showRows(RecordData.prepare(model(dir,i++),false));
             require(desk.table.getRowCount()>0,"empty report "+r);
             if(r==0)capture(workspace,"dashboard");
         }
